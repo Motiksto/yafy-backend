@@ -5,27 +5,31 @@ import yt_dlp
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         try:
-            # РџРѕР»СѓС‡Р°РµРј videoId РёР· URL
             video_id = self.path.split('/')[-1]
             
-            if not video_id:
+            if not video_id or video_id == 'audio':
                 self.send_error(400, "Video ID is required")
                 return
             
             video_url = f"https://www.youtube.com/watch?v={video_id}"
             
-            # РќР°СЃС‚СЂРѕР№РєРё yt-dlp РґР»СЏ РёР·РІР»РµС‡РµРЅРёСЏ С‚РѕР»СЊРєРѕ Р°СѓРґРёРѕ
             ydl_opts = {
                 'format': 'bestaudio/best',
                 'quiet': True,
                 'no_warnings': True,
                 'extract_flat': False,
+                'extractor_args': {'youtube': {'player_client': ['android', 'web']}},
+                'http_headers': {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                    'Accept-Language': 'en-us,en;q=0.5',
+                    'Sec-Fetch-Mode': 'navigate',
+                }
             }
             
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(video_url, download=False)
                 
-                # РС‰РµРј Р»СѓС‡С€РёР№ Р°СѓРґРёРѕ С„РѕСЂРјР°С‚
                 audio_url = None
                 for format in info.get('formats', []):
                     if format.get('acodec') != 'none' and format.get('vcodec') == 'none':
